@@ -1,4 +1,4 @@
-name: Test and Deploy PHP App
+name: Test and Deploy PHP Bookstore to InfinityFree
 
 on:
   push:
@@ -26,7 +26,7 @@ jobs:
           php -S 127.0.0.1:8000 &
           SERVER_PID=$!
           sleep 2
-          curl -fsS http://127.0.0.1:8000/ | grep -q "Hello PHP"
+          curl -fsS -o /dev/null http://127.0.0.1:8000/
           kill $SERVER_PID
 
   deploy:
@@ -36,46 +36,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Check configured deploy targets
-        id: check
-        env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: |
-          if [ -n "$FTP_SERVER" ]; then
-            echo "has_ftp=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_ftp=false" >> "$GITHUB_OUTPUT"
-          fi
-          if [ -n "$RENDER_HOOK" ]; then
-            echo "has_render=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_render=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Deploy via FTP
-        if: steps.check.outputs.has_ftp == 'true'
+      - name: Deploy to InfinityFree via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          protocol: ftp
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/htdocs/' }}
           exclude: |
             **/.git*
             **/.github/**
             **/Dockerfile
+            **/docker-compose.yml
             **/README.md
-
-      - name: Trigger Render Deploy Hook
-        if: steps.check.outputs.has_render == 'true'
-        env:
-          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: curl -fsS -X POST "$RENDER_HOOK"
-
-      - name: Print setup hint if no deploy secret is configured
-        if: steps.check.outputs.has_ftp != 'true' && steps.check.outputs.has_render != 'true'
-        run: |
-          echo "PHP tests passed! To enable automatic deploy on push to main:"
-          echo "- Option A (FTP hosting like InfinityFree/cPanel): add FTP_SERVER, FTP_USERNAME, FTP_PASSWORD (and optional FTP_SERVER_DIR) in GitHub Secrets."
-          echo "- Option B (Render Docker Web Service): add RENDER_DEPLOY_HOOK_URL in GitHub Secrets."
