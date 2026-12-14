@@ -50,7 +50,7 @@ function formatPrice(int $price): string {
 <body>
   <header class="navbar">
     <div class="nav-inner">
-      <a class="brand" href="index.php">BookStore PHP</a>
+      <a class="brand" href="index.php">BookStore PHP 123</a>
       <nav class="nav-links">
         <a href="index.php" class="active">Trang chủ</a>
         <a href="cart.php" class="cart-link">Giỏ hàng (<?= (int)$cartCount ?>)</a>
